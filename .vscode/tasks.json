@@ -1,0 +1,30 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "cppbuild",
+            "label": "build adventofcode",
+            "command": "cl.exe",
+            "args": [
+                "/Zi",
+                "/Od",
+                "/EHsc",
+                "/std:c++17",
+                "/nologo",
+                "/Fe${workspaceFolder}\\adventofcode.exe",
+                "${workspaceFolder}\\*.cpp"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [
+                "$msCompile"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "detail": "Compile and link all .cpp files into adventofcode.exe"
+        }
+    ]
+}
