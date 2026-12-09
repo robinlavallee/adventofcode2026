@@ -78,7 +78,7 @@ std::vector<int> corner_to_corner(int id, bool first) {
             if (std::find(wall.begin(), wall.end(), neighbor) != wall.end()) { 
                 continue; // we would be going back, so ignore that
             }
-            if (is_wall(neighbor)) {
+            if (is_wall(neighbor) || is_corner(neighbor)) {
                 wall.push_back(neighbor);
                 next = neighbor;
                 break;
@@ -102,7 +102,10 @@ std::vector<int> find_all_corners() {
 }
 
 struct Corners {
-    int topLeft, topRight, bottomRight, bottomLeft;
+    int topLeft=-1;
+    int topRight=-1;
+    int bottomRight=-1; 
+    int bottomLeft=-1;
 };
 
 struct Sides {
@@ -117,15 +120,21 @@ struct GridCoordinate {
 GridCoordinate one, two, three, secret; // secret is 2026
 
 void set_corners_and_sides(Corners& corners, Sides& sides) {
-    auto corn = find_one_corner();
-    corners.topLeft = corn;
+    if (corners.topLeft == -1) { // only if not provided
+        corners.topLeft = find_one_corner();
+    }
     auto wall = corner_to_corner(corners.topLeft, true);
+    if (corners.topRight != -1) { // provided corner, force it
+        if (wall.back() != corners.topRight) {
+            wall = corner_to_corner(corners.topLeft, false);
+        }
+    }
     corners.topRight = wall.back();
     sides.top = wall;
 
-    wall = corner_to_corner(corners.topLeft, true);
-    if (wall.back() == corners.topLeft)
-        wall = corner_to_corner(corners.topLeft, false);
+    wall = corner_to_corner(corners.topRight, true);
+    if (wall.back() == corners.topLeft) // no need to handle provided corner anymore since there is only one direction possible now
+        wall = corner_to_corner(corners.topRight, false);
     corners.bottomRight = wall.back();
     sides.right = wall;
 
@@ -144,7 +153,7 @@ void set_corners_and_sides(Corners& corners, Sides& sides) {
 void erase_sides(Sides sides) {
     for (auto id : sides.top) {
         adj_map.erase(id);
-        for (auto [id, conn] : adj_map) {
+        for (auto& [_, conn] : adj_map) {
             auto it = conn.find(id);
             if (it != conn.end()) {
                 conn.erase(it);
@@ -154,7 +163,7 @@ void erase_sides(Sides sides) {
 
     for (auto id : sides.right) {
         adj_map.erase(id);
-        for (auto [id, conn] : adj_map) {
+        for (auto& [_, conn] : adj_map) {
             auto it = conn.find(id);
             if (it != conn.end()) {
                 conn.erase(it);
@@ -164,7 +173,7 @@ void erase_sides(Sides sides) {
 
     for (auto id : sides.bottom) {
         adj_map.erase(id);
-        for (auto [id, conn] : adj_map) {
+        for (auto& [_, conn] : adj_map) {
             auto it = conn.find(id);
             if (it != conn.end()) {
                 conn.erase(it);
@@ -174,7 +183,7 @@ void erase_sides(Sides sides) {
 
     for (auto id : sides.left) {
         adj_map.erase(id);
-        for (auto [id, conn] : adj_map) {
+        for (auto& [_, conn] : adj_map) {
             auto it = conn.find(id);
             if (it != conn.end()) {
                 conn.erase(it);
@@ -296,6 +305,11 @@ void day6() {
             lights.insert(to);
             ss >> comma;
         }
+    }
+
+    auto all_corners = find_all_corners();
+    for (int id : all_corners) {
+        printf("Corner: %d\n", id);
     }
 
     // so we have to find the middle element.
