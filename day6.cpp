@@ -75,7 +75,7 @@ std::vector<int> corner_to_corner(int id, bool first) {
     while (!is_corner(next)) {
         auto neighbors = get_neighbors(next);
         for (int neighbor : neighbors) {
-            if (std::find(wall.begin(), wall.end(), next) != wall.end()) { 
+            if (std::find(wall.begin(), wall.end(), neighbor) != wall.end()) { 
                 continue; // we would be going back, so ignore that
             }
             if (is_wall(neighbor)) {
