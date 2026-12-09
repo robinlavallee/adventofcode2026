@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cassert>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -131,27 +132,50 @@ void set_corners_and_sides(Corners& corners, Sides& sides) {
     }
     corners.topRight = wall.back();
     sides.top = wall;
+    printf("Top side: ");
+    for (int id : wall) {
+        printf("%d ", id);
+    }
+    printf("\n");
 
     wall = corner_to_corner(corners.topRight, true);
     if (wall.back() == corners.topLeft) // no need to handle provided corner anymore since there is only one direction possible now
         wall = corner_to_corner(corners.topRight, false);
     corners.bottomRight = wall.back();
     sides.right = wall;
+    printf("Right side: ");
+    for (int id : wall) {
+        printf("%d ", id);
+    }
+    printf("\n");
 
     wall = corner_to_corner(corners.bottomRight, true);
-    if (wall.back() == corners.bottomRight)
+    if (wall.back() == corners.topRight)
         wall = corner_to_corner(corners.bottomRight, false);
     corners.bottomLeft = wall.back();
     sides.bottom = wall;
+    printf("Bottom side: ");
+    for (int id : wall) {
+        printf("%d ", id);
+    }
+    printf("\n");
 
     wall = corner_to_corner(corners.bottomLeft, true);
     if (wall.back() != corners.topLeft)
         wall = corner_to_corner(corners.bottomLeft, false);
     sides.left = wall;
+    printf("Left side: ");
+    for (int id : wall) {
+        printf("%d ", id);
+    }
+    printf("\n");
 }
 
 void erase_sides(Sides sides) {
+
+    printf("Erasing top side\n");
     for (auto id : sides.top) {
+        printf("Erasing %d\n", id);
         adj_map.erase(id);
         for (auto& [_, conn] : adj_map) {
             auto it = conn.find(id);
@@ -161,7 +185,9 @@ void erase_sides(Sides sides) {
         }
     }
 
+    printf("Erasing right side\n");
     for (auto id : sides.right) {
+        printf("Erasing %d\n", id);
         adj_map.erase(id);
         for (auto& [_, conn] : adj_map) {
             auto it = conn.find(id);
@@ -171,7 +197,9 @@ void erase_sides(Sides sides) {
         }
     }
 
+    printf("Erasing bottom side\n");
     for (auto id : sides.bottom) {
+        printf("Erasing %d\n", id);
         adj_map.erase(id);
         for (auto& [_, conn] : adj_map) {
             auto it = conn.find(id);
@@ -181,7 +209,9 @@ void erase_sides(Sides sides) {
         }
     }
 
+    printf("Erasing left side\n");
     for (auto id : sides.left) {
+        printf("Erasing %d\n", id);
         adj_map.erase(id);
         for (auto& [_, conn] : adj_map) {
             auto it = conn.find(id);
@@ -213,18 +243,22 @@ void maybe_set_coordinates(int depth, const Sides& sides) {
         int pos = 0;
         for (int id : *side_ptr) {
             if (id == 1) {
+                printf("Found ID 1 at depth %d, pos %d, wall_index %d\n", depth, pos, wall_index);
                 one.depth = depth;
                 one.pos = pos;
                 one.wallIndex = wall_index;
             } else if (id == 2) {
+                printf("Found ID 2 at depth %d, pos %d, wall_index %d\n", depth, pos, wall_index);
                 two.depth = depth;
                 two.pos = pos;
                 two.wallIndex = wall_index; 
             } else if (id == 3) {
+                printf("Found ID 3 at depth %d, pos %d, wall_index %d\n", depth, pos, wall_index);
                 three.depth = depth;
                 three.pos = pos;
                 three.wallIndex = wall_index; 
-            } else if (id == 2016) {
+            } else if (id == 2026) {
+                printf("Found ID 2026 at depth %d, pos %d, wall_index %d\n", depth, pos, wall_index);
                 secret.depth = depth;
                 secret.pos = pos;
                 secret.wallIndex = wall_index; 
@@ -238,11 +272,10 @@ std::vector<Corners> all_grid_corners;
 std::vector<Sides> all_grid_sides;
 
 void print_coordinates(std::string prefix, GridCoordinate coordinate) {
-    int size = all_grid_corners.size();
+    int size = all_grid_sides[0].top.size();
     
+    int x, y;
     switch (coordinate.wallIndex) {
-        int x, y;
-
         case 0: // top
             x = coordinate.depth + coordinate.pos;
             y = coordinate.depth;
@@ -252,16 +285,15 @@ void print_coordinates(std::string prefix, GridCoordinate coordinate) {
             y = coordinate.depth + coordinate.pos;
             break;
         case 2: // bottom
-            x = size - 1 - coordinate.pos;
+            x = size - 1 - coordinate.depth - coordinate.pos;
             y = size - 1 - coordinate.depth;
             break;
         case 3: // left
             x = coordinate.depth;
-            y = size - 1 - coordinate.depth;
+            y = size - 1 - coordinate.depth - coordinate.pos;
             break;
-
-        printf("%s: (%d, %d)\n", prefix.c_str(), x, y);
     }
+    printf("%s: (%d, %d)\n", prefix.c_str(), x, y);
 }
 
 void day6() {
@@ -384,23 +416,53 @@ void day6() {
     // then we can figure out the real position of the item
 
     // Recurse inside, same idea
+    int depth = 1;
     while (!has_all_coordinates()) {
         Corners innerCorners;
 
         auto neighbors = common_neighbors(sides.top[1], sides.left[sides.left.size() - 2]);
+        printf("Neighbors of top[1] and left[-2]: ");
+        for (int n : neighbors) {
+            printf("%d ", n);
+        }
+        printf("\n");
+        
+        assert(neighbors.size() == 2);
         neighbors.erase(corners.topLeft);
+        assert(neighbors.size() == 1);
         innerCorners.topLeft = *neighbors.begin();
 
         neighbors = common_neighbors(sides.top[sides.top.size() - 2], sides.right[1]);
+        printf("Neighbors of top[-2] and right[1]: ");
+        for (int n : neighbors) {
+            printf("%d ", n);
+        }
+        printf("\n");
+        assert(neighbors.size() == 2);
         neighbors.erase(corners.topRight);
+        assert(neighbors.size() == 1);
         innerCorners.topRight = *neighbors.begin();
 
         neighbors = common_neighbors(sides.right[sides.right.size() - 2], sides.bottom[1]);
+        printf("Neighbors of right[-2] and bottom[1]: ");
+        for (int n : neighbors) {
+            printf("%d ", n);
+        }
+        printf("\n");
+        assert(neighbors.size() == 2);
         neighbors.erase(corners.bottomRight);
+        assert(neighbors.size() == 1);
         innerCorners.bottomRight = *neighbors.begin();
 
         neighbors = common_neighbors(sides.bottom[sides.bottom.size() - 2], sides.left[1]);
+        printf("Neighbors of bottom[-2] and left[1]: ");
+        for (int n : neighbors) {
+            printf("%d ", n);
+        }
+        printf("\n");
+        assert(neighbors.size() == 2);
         neighbors.erase(corners.bottomLeft);
+        assert(neighbors.size() == 1);
         innerCorners.bottomLeft = *neighbors.begin();
 
         erase_sides(sides);
@@ -409,7 +471,8 @@ void day6() {
         corners = innerCorners; // set for next pass
         all_grid_sides.push_back(sides);
 
-        maybe_set_coordinates(0, sides);
+        maybe_set_coordinates(depth, sides);
+        depth++;
     }
 
     // welp! we have all coordinates now (or we failed greatly) and we know how to move around it
@@ -419,8 +482,11 @@ void day6() {
         int pos = -1; // 0 = corner, 1 = next element on the wall, ... n = other corner
     };
 
-    print_coordinates("1", one);
-    print_coordinates("2", two);
-    print_coordinates("3", three);
-    print_coordinates("2026", secret);
+    print_coordinates("1", one);        // global 47,30
+    print_coordinates("2", two);        // global 10,22
+    print_coordinates("3", three);      // global 12,20
+    print_coordinates("2026", secret);  // global TO FIND
+
+    // From this, we know that 2 and 3 are 2 x coordinate apart
+    // 
 }
