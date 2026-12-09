@@ -406,6 +406,7 @@ void day6() {
         erase_sides(sides);
         set_corners_and_sides(innerCorners, sides);
         all_grid_corners.push_back(innerCorners);
+        corners = innerCorners; // set for next pass
         all_grid_sides.push_back(sides);
 
         maybe_set_coordinates(0, sides);
