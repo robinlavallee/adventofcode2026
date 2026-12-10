@@ -296,6 +296,30 @@ void print_coordinates(std::string prefix, GridCoordinate coordinate) {
     printf("%s: (%d, %d)\n", prefix.c_str(), x, y);
 }
 
+std::map<int, int> id_dist; // map id to the distance
+int dist(int from, int to) {
+    //std::set<int> visited; // not sure we need visited
+    std::queue<int> to_process;
+    to_process.push(to);
+    id_dist[to] = 0;
+    while (!to_process.empty()) {
+        int current = to_process.front();
+        int current_dist = id_dist[current];
+        to_process.pop();
+        //visited.insert(current);
+        auto neighbors = get_neighbors(current);
+        for (auto neighbor : neighbors) {
+            auto it = id_dist.find(neighbor);
+            if (it == id_dist.end() || current_dist + 1 < (*it).second) {
+                id_dist[neighbor] = current_dist + 1;
+                to_process.push(neighbor);
+            }
+        }
+    }
+
+    return id_dist[from];
+}
+
 void day6() {
     std::ifstream file("day6_input.txt");
     if (!file.is_open()) {
@@ -390,6 +414,76 @@ void day6() {
     }
 
     printf("Middle light is: %d\n", bestLight);
+
+    // part2 PLAN B
+    // we know all 4 corners
+    // Choose one corner arbitrary as TOP-LEFT and find TOP-RIGHT corner
+    // then use djikstra's algorithm to find all other coordinates
+    Corners corners;
+    corners.topLeft = all_corners[0];
+    int line_dist = dist(corners.topLeft, all_corners[1]);
+    corners.topRight = all_corners[1];
+    if (line_dist != 40) {
+        line_dist = dist(corners.topLeft, all_corners[2]);
+        assert(line_dist == 40);
+        corners.topRight = all_corners[2];
+    }
+
+    int dist = id_dist[corners.topLeft];
+    assert(dist == 40);
+    int current = corners.topLeft;
+    assert(41*41 == lights.size());
+    std::set<int> visited;
+    visited.insert(current);
+    for (int y = 0; y < 41; ++y) {
+        auto neighbors = get_neighbors(current);
+        int next_row = -1;
+        for (int neighbor : neighbors) {
+            if (id_dist[neighbor] == dist + 1) {
+                // going further away, so next row
+                next_row = neighbor;
+                break;
+            }
+        }
+        if (next_row == -1) {
+            assert(y == 40);
+        }
+
+        for (int x = 1; x < 41; ++x) {
+            if (current == 1) {
+                printf("One:   (%d, %d)\n", x, y);
+            } else if (current == 2) {
+                printf("Two:   (%d, %d)\n", x, y);
+            } else if (current == 3) {
+                printf("Three: (%d, %d)\n", x, y);
+            } else if (current == 2026) {
+                printf("2026:  (%d, %d)\n", x, y);
+            }
+
+            bool found = false;
+            for (int neighbor : neighbors) {
+                if (id_dist[neighbor] == dist - 1 && visited.count(neighbor) == 0) {
+                    current = neighbor;
+                    visited.insert(current);
+                    dist = id_dist[current]; // set, but not used
+                    neighbors = get_neighbors(current);
+                    found = true;
+                    break;
+                }
+            }
+            assert(found);
+        }
+
+        current = next_row;
+        visited.insert(current);
+        dist = id_dist[current];
+    }
+
+    // The light with ID 1 goes at coordinates 47,30.
+    // The light with ID 2 goes at coordinates 29,59.
+    // The light with ID 3 goes at coordinates 56,35.
+
+#if 0
     // for part 2, find the 4 corners, this is easy they have the four worst steps
     // now given that, it makes our cube, but not necessarely the sides...?
     // we can find 'a side', we will name our corner with random names, the first one being TOP-LEFT, the second one TOP-RIGHT
@@ -486,7 +580,5 @@ void day6() {
     print_coordinates("2", two);        // global 10,22
     print_coordinates("3", three);      // global 12,20
     print_coordinates("2026", secret);  // global TO FIND
-
-    // From this, we know that 2 and 3 are 2 x coordinate apart
-    // 
+#endif
 }
