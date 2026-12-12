@@ -177,7 +177,7 @@ Position resolve(const std::string &id, std::set<std::string>& crumbs) {
     return pos;
 }
 
-void replace(const std::string& from, const std::string &to) {
+void replace(std::string from, std::string to) {
     for (auto& infos : infos_map) {
         for (auto& info : infos.second) {
             if (info.between_a == from) info.between_a = to;
